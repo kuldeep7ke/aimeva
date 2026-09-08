@@ -225,9 +225,8 @@ Consequence: default query paths avoid vision; the scene endpoint defaults to `f
       `kuldeep7ke/aimeva` **master**.
 
 ### Uncommitted work
-- [ ] This session: panel audit (model-card highlight fix + models.test.mjs, dead config key,
-      update.json notes), DEVELOPMENT test-command fix, MEMORY count updates — **to be
-      committed below**.
+- [x] All of the above committed and pushed (`4f2eed2`); signed `.zxp` rebuilt for the panel
+      JS changes; system + per-user installs refreshed and marker-verified. Suite 25/25.
 
 ### Open risks & next steps
 - [ ] **Acceptance gate:** run Settings → **Self Test** inside real Premiere Pro 2023
