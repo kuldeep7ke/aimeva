@@ -40,7 +40,7 @@ user friendly, no obfuscation*.
 ├── ai-workers/           Python package ai_workers/ + bin/ (ffmpeg) + run-worker.ps1 launcher
 ├── plugin/               models.json (curated registry) + update.json (auto-update manifest)
 ├── installer/            build-zxp.ps1, install-zxp, uninstall-zxp, start-worker.bat
-├── tests/                host.test.mjs (VM harness, node --test, 16 tests)
+├── tests/                host.test.mjs + models.test.mjs (node --test, 25 tests)
 ├── README.md             repo-root landing → docs/
 └── docs/                 README(hub) INSTALLATION USAGE MODELS API DEVELOPMENT
                           DISTRIBUTION REBUILD_PLAN MEMORY
@@ -138,6 +138,12 @@ Consequence: default query paths avoid vision; the scene endpoint defaults to `f
 - [x] **Docs restructured** (this session): repo-root `README.md`; `docs/` hub +
       new **MODELS.md**, **API.md**, **DEVELOPMENT.md**; USAGE/INSTALLATION/DISTRIBUTION/
       REBUILD_PLAN/MEMORY updated; all 30 `.md` local links verified.
+- [x] **Panel audit (2026-09-06): ID wiring clean, model-card highlight fixed.** Cross-checked
+      every `$("…")` id in panel JS against `index.html` (incl. dynamic `updDl` + `tab-*`) — no
+      orphans. Found + fixed: clicking a model card cleared ALL highlights (`forceReselect`
+      read `div.__modelId`, never assigned) — 1-line fix + new `tests/models.test.mjs` DOM-stub
+      suite (proven to fail 0/2 on old code). Removed dead `config.endpoints.opencode` key;
+      fixed `update.json` notes branding. Suite now **25/25**.
 - [x] **Installer matrix (2026-09-06): all installers syntax-checked; live cycled.**
       Found + fixed: uninstall printed false `Removed:` for access-denied paths (now verifies);
       install had no completeness check (now counts files, partial → fallback/abort); new
@@ -219,9 +225,9 @@ Consequence: default query paths avoid vision; the scene endpoint defaults to `f
       `kuldeep7ke/aimeva` **master**.
 
 ### Uncommitted work
-- [ ] This session: installer matrix fixes (`-Zxp` mode, count checks, honest uninstall),
-      agent sweep + `_default_model` fix, endpoint validation hardening, API/DISTRIBUTION/
-      INSTALLATION doc updates — **to be committed below**.
+- [ ] This session: panel audit (model-card highlight fix + models.test.mjs, dead config key,
+      update.json notes), DEVELOPMENT test-command fix, MEMORY count updates — **to be
+      committed below**.
 
 ### Open risks & next steps
 - [ ] **Acceptance gate:** run Settings → **Self Test** inside real Premiere Pro 2023
@@ -247,7 +253,7 @@ Consequence: default query paths avoid vision; the scene endpoint defaults to `f
 
 1. Python: `ai-workers\.venv\Scripts\python.exe -m py_compile ai-workers\ai_workers\*.py`,
    relaunch worker, `Invoke-RestMethod http://127.0.0.1:8000/health`.
-2. Host: `node --test tests\host.test.mjs` (16). JS: `node --check extension\js\*.js`
+2. Host: `node --test tests/host.test.mjs tests/models.test.mjs` (25). JS: `node --check extension\js\*.js`
    (`hostscript.jsx` will fail `--check` — it's ExtendScript; the VM harness validates it).
 3. ZXP: `installer\build-zxp.ps1` (entries + manifest). Install: `installer\install-zxp.bat`.
 4. Live Premiere: Settings → Self Test → read `%TEMP%\aimeva-host.log`.

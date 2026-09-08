@@ -58,6 +58,7 @@ window.AIMEVA = window.AIMEVA || {};
     }
     all.forEach(function (m) {
       var div = document.createElement("div");
+      div.__modelId = m.id;
       div.className = "model-card" + (m.id === selectedId ? " selected" : "");
       var badge = m.source === "opencode"
         ? '<span class="tag" style="color:#e0a13a">opencode</span>'

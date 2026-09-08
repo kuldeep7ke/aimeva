@@ -20,7 +20,6 @@ window.AIMEVA.config = {
     agents: "/agents",
     agentsRun: "/agents/run",
     mcpList: "/mcp/list",
-    mcpCall: "/mcp/call",
-    opencode: "/opencode/models"
+    mcpCall: "/mcp/call"
   }
 };

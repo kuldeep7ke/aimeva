@@ -66,13 +66,14 @@ Invoke-RestMethod http://127.0.0.1:8000/health
 
 ```powershell
 cd tests; npm install        # empty deps, just locks
-cd ..; node --test tests\host.test.mjs     # 16 tests
+cd ..; node --test tests/host.test.mjs tests/models.test.mjs     # 25 tests
 ```
 
-The harness runs `extension/jsx/hostscript.jsx` in a Node VM with a mocked Premiere object
+The host harness runs `extension/jsx/hostscript.jsx` in a Node VM with a mocked Premiere object
 graph and asserts the envelope behaviors: statelessness (ops keep working after the active
 sequence is swapped), nodeId resolution, time/ticks conversion, manual-JSON fallback, clean
-error envelopes, and a self-test dry run.
+error envelopes, and a self-test dry run. `models.test.mjs` loads the real `models.js` against
+a minimal DOM stub and covers card selection rendering.
 
 Syntax checks:
 
