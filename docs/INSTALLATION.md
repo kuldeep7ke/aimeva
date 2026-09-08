@@ -37,11 +37,12 @@ What it does:
 2. Copies `extension/` into the system CEP extensions folder (UAC prompt).
 3. Enables CEP debug mode for CSXS 9–14 (`PlayerDebugMode`, `LogLevel`).
 
-To install from a built `.zxp` instead of a bare folder:
+To install from a built `.zxp` instead of the bare folder:
 
 ```powershell
-installer\build-zxp.ps1          # packages extension/ → installer\dist\aimeva.zxp
-installer\install-zxp.ps1        # extract + install
+installer\build-zxp.ps1                       # packages extension/ → installer\aimeva.zxp (unsigned)
+installer\sign-zxp.ps1                        # signs it (needed for ZXP installer apps)
+installer\install-zxp.ps1 -Zxp .\aimeva.zxp   # wipe + extract the .zxp into place
 ```
 
 Uninstall:

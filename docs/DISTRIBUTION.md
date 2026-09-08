@@ -23,7 +23,11 @@ Produces `installer\aimeva.zxp` (a ZIP with `CSXS/manifest.xml` at the root; sta
 - `installer\install-zxp.bat` — stops Premiere, copies `extension/` into the **system** CEP
   folder (`C:\Program Files\Common Files\Adobe\CEP\extensions\com.aimeva.cep`) with per-user
   fallback, enables CSXS debug mode, verifies the manifest is present.
-- `installer\uninstall-zxp.bat` — removes system + per-user copies, clears debug keys.
+- `installer\install-zxp.ps1 -Zxp .\aimeva.zxp` — same flow but wipe-extracts the `.zxp`
+  package instead of the folder. Both modes count files after copy/extract and treat a
+  partial result as a failure (falls back / aborts loudly instead of leaving a half install).
+- `installer\uninstall-zxp.bat` — removes system + per-user copies (reports honestly when a
+  path needs admin), clears debug keys (`PlayerDebugMode` + `LogLevel`).
 - From a built `.zxp`: unzip it into that same system folder (the `.zxp` is a plain ZIP).
 
 ### Signing

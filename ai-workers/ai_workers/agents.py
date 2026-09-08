@@ -5,9 +5,6 @@ from __future__ import annotations
 
 import json
 import threading
-from urllib.parse import quote
-
-import requests
 
 from . import llm
 
@@ -66,11 +63,18 @@ def _run(agent_id: str, prompt: str, media_path: str | None) -> str:
                      {"role": "user", "content": user}], _default_model())
 
 
+def _matches(tag_name: str, pref: str) -> bool:
+    if tag_name == pref:
+        return True
+    # bare pref ("llama3.2") matches any tag of that family ("llama3.2:3b" -> :latest)
+    return ":" not in pref and tag_name.split(":")[0] == pref
+
+
 def _default_model() -> str:
     try:
         tags = llm.ollama_tags()
         for pref in ("qwen3:8b", "qwen3:4b", "phi4-mini", "llama3.2"):
-            if any(t["name"].split(":")[0] == pref for t in tags):
+            if any(_matches(t["name"], pref) for t in tags):
                 return "ollama:" + pref
     except Exception:
         pass

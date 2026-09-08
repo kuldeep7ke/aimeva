@@ -70,7 +70,9 @@ on CPU-only machines).
 Body: `{ "prompt": "dark riser", "duration": 3, "bpm": 120, "engine": "local" }`
 
 Generates a WAV in the scratch dir; `engine=local` is the built-in synth (pad + sub on the beat
-grid; `bpm=0` skips the grid). Returns the absolute file path.
+grid; `bpm=0` skips the grid). Returns the absolute file path. `engine` must be
+`auto|local|cloud` (anything else → `200 {error:"unknown sound engine …"}`); `cloud` currently
+returns a local synth labeled `"engine":"cloud-stub"` with a stub note until a real model lands.
 
 ```json
 {"path":"C:\\...\\ai-workers\\scratch\\aimeva_synth__epavec0.wav",
@@ -81,7 +83,10 @@ grid; `bpm=0` skips the grid). Returns the absolute file path.
 Body: `{ "footage": "<abs path>", "ratio": "9:16", "mode": "smart-crop|edge-extension|subject-tracking",
 "include_transform": true }`
 
-Renders a preview clip and computes the Motion transform.
+Renders a preview clip and computes the Motion transform. `mode` must be one of
+`smart-crop|edge-extension|subject-tracking` and `ratio` a `W:H` pair (`4:5` works, `bogus`
+doesn't) — violations return `200 {error:"unknown reframe mode …"}` / `{error:"bad ratio …"}`.
+Missing/unreadable `footage` → `{error:"footage path required"}` / `{error:"footage not found…"}`.
 
 ```json
 {"preview_path":"C:\\...\\aimeva_reframe_smart-crop_5gajphpw.mp4",
@@ -136,7 +141,7 @@ Body: `{ "task": "chat|script|title|captions|describe", "prompt": "", "model": "
 Built-in agents (asynchronous, LLM-backed).
 
 ```json
-{"agents":[{"id":"assistant","name":"AIMeva Assistant","description":"…"},{"id":"autocut","…"},
+{"agents":[{"id":"assistant","name":"Assistant","description":"…"},{"id":"autocut","…"},
            {"id":"sound","…"},{"id":"title","…"},{"id":"editor","…"}]}
 ```
 
@@ -147,7 +152,8 @@ Body: `{ "agent": "title", "prompt": "…", "media_path": "" }` → waits up to 
 {"output":"…agent reply…"}
 ```
 
-Errors: `504 {error:"agent timed out"}` or `500 {error:…, trace:[…]}`.
+Errors: `400 {error:"agent required"}` / `400 {error:"unknown agent …"}` (instant, no LLM
+burn), `504 {error:"agent timed out"}` or `500 {error:…, trace:[…]}`.
 
 ### `GET /mcp/list`
 Built-in MCP servers (usable by any MCP-capable host).
@@ -167,13 +173,19 @@ Body: `{ "server": "local-media", "tool": "probe_media", "arguments": { "path": 
 ```
 
 ### Errors
-Every endpoint returns, on failure:
+
+Panel-first contract — every failure carries an `{error}` string the panel renders directly:
+
+| Case | Shape |
+|------|-------|
+| Bad input (unknown mode/ratio/engine, missing path, no decodable audio) | `200 {"error":"…"}` (no trace) |
+| Bad schema (missing/wrong-typed field) | `200 {"error":"bad request: <field>: <msg>"}` (never a bare 422) |
+| Unexpected failure | `500 {"error":"…", "trace":["<last 3 lines>"]}` |
+| Agent routes | `400` unknown id / `504` timeout, both with `{error}` |
 
 ```json
 { "error": "<message or 'audio path required'>", "trace": ["<last 3 trace lines>"] }
 ```
-
-with the appropriate HTTP status (`400/500/504`).
 
 ---
 

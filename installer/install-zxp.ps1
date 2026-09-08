@@ -1,7 +1,12 @@
 # Installs the AIMeva CEP extension for Premiere Pro 2023+.
-# Stops Premiere, copies the extension folder into the system CEP extensions
+# Stops Premiere, copies the extension into the system CEP extensions
 # directory (and the per-user copy as a fallback), and enables dev mode so the
 # extension shows under Window > Extensions.
+#
+# Two source modes (verified by tests\host.test.mjs-adjacent installer checks):
+#   .\install-zxp.ps1                 # from the ..\extension source folder
+#   .\install-zxp.ps1 -Zxp .\aimeva.zxp  # extract from a built/signed .zxp
+param([string]$Zxp = "")
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -21,8 +26,28 @@ Write-Host "Premiere processes stopped (if any)."
 function Install-Copy {
   param($target)
   New-Item -ItemType Directory -Path $target -Force | Out-Null
-  Copy-Item "$src\*" $target -Recurse -Force
-  Write-Host "Installed to: $target"
+  if ($Zxp -ne "") {
+    if (-not (Test-Path $Zxp)) { throw "ZXP not found: $Zxp" }
+    Remove-Item "$target\*" -Recurse -Force -ErrorAction SilentlyContinue
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zxpPath = (Resolve-Path $Zxp).Path
+    # NOTE: the 3-arg ExtractToDirectory overload takes an Encoding, NOT an
+    # overwrite flag (.NET FX has no overwrite overload). Target is wiped above,
+    # so the 2-arg form is exact.
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($zxpPath, $target)
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($zxpPath)
+    $want = ($zip.Entries | Where-Object { $_.FullName -notmatch '/$' } | Measure-Object).Count
+    $zip.Dispose()
+    $got = (Get-ChildItem $target -Recurse -File -ErrorAction SilentlyContinue | Measure-Object).Count
+    if ($got -lt $want) { throw "incomplete extract ($got/$want files)" }
+    Write-Host "Extracted to: $target (from $Zxp, $got files)"
+  } else {
+    Copy-Item "$src\*" $target -Recurse -Force
+    $want = (Get-ChildItem $src -Recurse -File | Measure-Object).Count
+    $got = (Get-ChildItem $target -Recurse -File -ErrorAction SilentlyContinue | Measure-Object).Count
+    if ($got -lt $want) { throw "incomplete copy ($got/$want files)" }
+    Write-Host "Installed to: $target ($got files)"
+  }
 }
 
 $copied = $false

@@ -19,9 +19,17 @@ def _encode(hw: list[str]) -> str:
     return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "30"]
 
 
+REFRAME_MODES = ("smart-crop", "edge-extension", "subject-tracking")
+
+
 def _target_dim(self_w: int, self_h: int, ratio: str) -> tuple[int, int]:
     parts = ratio.split(":") if ":" in ratio else ratio.split("/")
-    rw, rh = int(parts[0]), int(parts[1])
+    try:
+        rw, rh = int(parts[0]), int(parts[1])
+    except (IndexError, ValueError, TypeError):
+        raise ValueError(f"bad ratio {ratio!r} (want W:H like 9:16)")
+    if rw <= 0 or rh <= 0:
+        raise ValueError(f"bad ratio {ratio!r} (want W:H like 9:16)")
     if (self_w / self_h) >= (rw / rh):
         th = self_h
         tw = int(round(th * rw / rh))
@@ -47,6 +55,8 @@ def _transform_for(sw: int, sh: int, dw: int, dh: int) -> dict:
 
 
 def preview(path: str, ratio: str, mode: str, include_transform: bool = True, progress=None, hw=True) -> dict:
+    if mode not in REFRAME_MODES:
+        raise ValueError(f"unknown reframe mode {mode!r} (want one of {', '.join(REFRAME_MODES)})")
     info = media.probe(path)
     sw, sh = info["width"], info["height"]
     if sw <= 0 or sh <= 0:

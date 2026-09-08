@@ -138,6 +138,33 @@ Consequence: default query paths avoid vision; the scene endpoint defaults to `f
 - [x] **Docs restructured** (this session): repo-root `README.md`; `docs/` hub +
       new **MODELS.md**, **API.md**, **DEVELOPMENT.md**; USAGE/INSTALLATION/DISTRIBUTION/
       REBUILD_PLAN/MEMORY updated; all 30 `.md` local links verified.
+- [x] **Installer matrix (2026-09-06): all installers syntax-checked; live cycled.**
+      Found + fixed: uninstall printed false `Removed:` for access-denied paths (now verifies);
+      install had no completeness check (now counts files, partial → fallback/abort); new
+      `-Zxp` package-install mode had a real bug (`ExtractToDirectory` 3rd arg is Encoding,
+      not overwrite — caught by the live test, fixed to wipe + 2-arg form). `start-worker.bat`
+      proven live (served healthy). Note: elevated UAC was declined this session, so system
+      writes stay on the earlier robocopy-proven path; non-elevated runs exercise the
+      per-user fallback.
+- [x] **Agent sweep (2026-09-06): all 5 agents live (2–50s, real outputs) + media/bogus-media/
+      unknown-id/missing-field/empty-prompt paths.** Found + fixed: `_default_model` pref
+      matching could never hit `qwen3:*` tags (compared bare name to `name:tag`; now matches
+      exact or family); removed dead `requests`/`quote` imports; `400 "agent required"` for
+      missing id. (Model-quality note, not a bug: llama3.2's one-line J-cut definition was
+      imprecise.)
+- [x] **Endpoint validation hardening (2026-09-06 sweep).** reframe `mode` whitelist +
+      ratio parse guard (`bogus`/`0:0` were IndexError/ZeroDivision 500s; `4:5` still allowed);
+      sound `engine` whitelist; reframe footage-required/exists guards (missing footage was
+      `ffprobe failed: .: Permission denied`); beats no-audio → clean 200+error. New contract:
+      input problems → `200+{error}`, schema problems → global 422-to-`200+{error}` handler,
+      unexpected → 500+trace (agent routes keep 400/504). Documented in API.md.
+- [x] **Scene detection was silently dead → fixed (2026-09-06 verification).** ffmpeg 7+
+      (vendored binary is v8.x, Lavf63) no longer logs `select`-filter hits at info level, so
+      `detect_scenes` always returned []. Chain now appends `showinfo`, parses its stable
+      `pts_time:` stamps (+0.5s dedupe, old-pattern fallback). Verified: hard cut →
+      `[{start_sec: 2.0}]`, static clip → [], missing file → []. Related: `-vsync` was
+      removed in ffmpeg 7 — never use it in worker commands (use nothing/`-fps_mode` only
+      where proven).
 - [x] **RIFF error fixed (2026-09-06, beats on MP4/MOV clips).** `audio.read_wav_mono`
       opened any file with the `wave` module → `file does not start with RIFF id` on video
       files. Now ffmpeg pre-decodes everything to 16k mono (also fixes silent wrong-rate
@@ -192,10 +219,9 @@ Consequence: default query paths avoid vision; the scene endpoint defaults to `f
       `kuldeep7ke/aimeva` **master**.
 
 ### Uncommitted work
-- [x] All of the above committed and pushed; system install refreshed (elevated robocopy,
-      markers verified in `C:\Program Files\Common Files\Adobe\CEP\extensions\com.aimeva.cep`).
-      Latest: RIFF/ffmpeg-decode fix, insertClip ticks-primary, reframe-audio messaging,
-      tests 23/23 — committed below.
+- [ ] This session: installer matrix fixes (`-Zxp` mode, count checks, honest uninstall),
+      agent sweep + `_default_model` fix, endpoint validation hardening, API/DISTRIBUTION/
+      INSTALLATION doc updates — **to be committed below**.
 
 ### Open risks & next steps
 - [ ] **Acceptance gate:** run Settings → **Self Test** inside real Premiere Pro 2023

@@ -106,19 +106,34 @@ def sample_frames(path: str, n: int = 6, size: int = 384, target_dir: Path | Non
 
 
 def detect_scenes(path: str, threshold: float = 0.30) -> list[dict]:
-    """Fast, model-free highlight candidates via ffmpeg scene-change detection."""
+    """Fast, model-free highlight candidates via ffmpeg scene-change detection.
+
+    NOTE: modern ffmpeg (7+, incl. our vendored v8) no longer logs `select`
+    hits at info level, so the chain appends `showinfo` and we parse its
+    stable `pts_time:` stamps. No `-vsync` (removed in ffmpeg 7) - the command
+    works without any fps-mode flag.
+    """
+    import re
     from pathlib import Path as _P
     cmd = [ffmpeg(), "-hide_banner", "-i", str(_P(path)),
-           "-vf", f"select='gt(scene,{threshold})'", "-f", "null", "-"]
+           "-vf", f"select='gt(scene,{threshold})',showinfo", "-f", "null", "-"]
     res = run(cmd)
     scenes = []
     for line in (res.stderr or "").splitlines():
-        low = line.lower()
-        if "select" not in low or "t:" not in low or "scene" not in low:
-            continue
-        t = _extract_sec(line)
-        if t is not None:
-            scenes.append({"start_sec": round(t, 2)})
+        m = re.search(r"pts_time:([0-9.]+)", line)
+        if m:
+            t = round(float(m.group(1)), 2)
+        else:
+            low = line.lower()
+            if "select" not in low or "t:" not in low or "scene" not in low:
+                continue
+            t = _extract_sec(line)
+            if t is not None:
+                t = round(t, 2)
+            else:
+                continue
+        if not scenes or t - scenes[-1]["start_sec"] >= 0.5:
+            scenes.append({"start_sec": t})
     return scenes
 
 

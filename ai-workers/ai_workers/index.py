@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import requests
 from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -20,6 +21,16 @@ from . import agents, audio, llm, mcp_server, media, opencode_model, reframe, so
 from .media import probe
 
 app = FastAPI(title="AIMeva Worker", version="0.1.0")
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_handler(request, exc):
+    # Panel-first contract: schema problems come back as 200 + {error},
+    # the shape every panel call already renders (never a bare 422 {detail}).
+    msgs = "; ".join(
+        f"{'.'.join(str(p) for p in e.get('loc', ())[1:]) or 'body'}: {e.get('msg')}"
+        for e in exc.errors())
+    return JSONResponse({"error": "bad request: " + msgs})
 
 CORS = None
 try:
@@ -132,7 +143,7 @@ async def analyze_beats(body: AudioReq):
     try:
         audio_path = body.audio or ""
         if not audio_path:
-            raise HTTPException(400, "audio path required")
+            return {"error": "audio path required", "audio": "", "mode": mode}
         if mode in ("beats", "beat"):
             res = audio.analyze_beats(audio_path, intensity=body.intensity)
         elif mode == "silence":
@@ -200,7 +211,11 @@ async def generate_sound(body: SoundReq):
         engine = body.engine or "auto"
         if engine == "auto":
             engine = "local"  # local always works
+        if engine not in ("local", "cloud"):
+            raise ValueError(f"unknown sound engine {engine!r} (want auto|local|cloud)")
         return sound.generate(body.prompt, body.duration, body.bpm, engine)
+    except ValueError as e:
+        return {"error": str(e)}
     except Exception as e:
         return _err(e)
 
@@ -208,7 +223,13 @@ async def generate_sound(body: SoundReq):
 @app.post("/reframe")
 async def do_reframe(body: ReframeReq):
     try:
+        if not (body.footage or "").strip():
+            return {"error": "footage path required", "footage": ""}
+        if not Path(body.footage).is_file():
+            return {"error": f"footage not found: {body.footage}", "footage": body.footage}
         return reframe.preview(body.footage, body.ratio, body.mode, include_transform=body.include_transform)
+    except ValueError as e:
+        return {"error": str(e), "footage": body.footage or ""}
     except Exception as e:
         return _err(e)
 
@@ -287,6 +308,8 @@ def agent_list():
 @app.post("/agents/run")
 async def agent_run(body: AgentRunReq):
     try:
+        if not body.agent:
+            raise HTTPException(400, "agent required")
         if body.agent not in [a["id"] for a in agents.AGENTS]:
             raise HTTPException(400, f"unknown agent {body.agent}")
         result = {}
