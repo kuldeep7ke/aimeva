@@ -42,8 +42,17 @@ extension/        CEP panel + stateless ExtendScript host (installed as com.aime
 ai-workers/       FastAPI worker (beats, scene, sound, reframe, chat, agents, MCP)
 plugin/           Online manifests: models.json (registry) + update.json (auto-update)
 installer/        build-zxp.ps1, install/uninstall, start-worker
-tests/            host.test.mjs (16 VM tests for the ExtendScript host)
+tests/            host.test.mjs + models.test.mjs (25 VM tests, node --test)
 docs/             All guides
+```
+
+## Tests
+
+There is no `package.json` test script — run the tests directly:
+
+```powershell
+node --test tests/host.test.mjs tests/models.test.mjs                      # 25 tests
+Get-ChildItem extension/js/*.js | ForEach-Object { node --check $_.FullName }   # panel JS syntax
 ```
 
 ## License

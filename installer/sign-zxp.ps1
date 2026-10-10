@@ -6,9 +6,11 @@
 #
 # One-command flow: installer\sign-zxp.ps1   (rebuilds staging, signs, verifies)
 #
-# The dev cert (installer\tools\aimeva-dev.p12, password "aimeva-dev") is a
-# throwaway local identity - never use it to impersonate a real publisher.
-# It is tracked in the repo for reproducibility; the script regenerates it if missing.
+# The dev cert (installer\tools\aimeva-dev.p12) is a throwaway local identity -
+# never use it to impersonate a real publisher. Its password is NOT in the repo:
+# supply AIMEVA_DEV_CERT_PASSWORD to use the tracked cert, otherwise a random
+# password is generated into the git-ignored installer\tools\.cert-pass and a
+# local cert (installer\tools\aimeva-local.p12) is created for signing.
 $ErrorActionPreference = "Stop"
 
 $root  = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -16,8 +18,20 @@ $tools = Join-Path $root "tools"
 $sign  = Join-Path $tools "ZXPSignCmd.exe"
 $dist  = Join-Path $root "dist"
 $zxp   = Join-Path $root "aimeva.zxp"
-$cert  = Join-Path $tools "aimeva-dev.p12"
-$certPass = "aimeva-dev"
+$certPass = $env:AIMEVA_DEV_CERT_PASSWORD
+$passFile = Join-Path $tools ".cert-pass"
+if (-not $certPass -and (Test-Path $passFile)) {
+  $certPass = (Get-Content -LiteralPath $passFile -Raw).Trim()
+}
+if (-not $certPass) {
+  # No password available: mint one and sign with a private local cert so the
+  # tracked cert stays untouched and no credential lands in the repo.
+  $certPass = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ })
+  Set-Content -LiteralPath $passFile -Value $certPass -NoNewline
+  $cert = Join-Path $tools "aimeva-local.p12"
+} else {
+  $cert = Join-Path $tools "aimeva-dev.p12"
+}
 
 if (-not (Test-Path $sign)) {
   Write-Host "ZXPSignCmd not found - downloading from Adobe (CEP-Resources)..."

@@ -18,7 +18,7 @@ local-first AI worker. No backend, no accounts, no license server, no encrypted 
 │   └── bin/            vendored ffmpeg/ffprobe (gitignored)
 ├── plugin/             online manifests: models.json (registry) + update.json (auto-update)
 ├── installer/          build-zxp.ps1, install-zxp(.bat|.ps1), uninstall-zxp, start-worker.bat
-├── tests/              host.test.mjs — VM harness, node --test (16 tests)
+├── tests/              host.test.mjs + models.test.mjs — VM harness, node --test (25 tests)
 └── docs/               ← this folder
 ```
 

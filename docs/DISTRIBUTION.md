@@ -43,8 +43,7 @@ installer\sign-zxp.ps1
 What it does:
 
 1. Rebuilds the staging dir from `extension/` (signed package always matches source).
-2. Generates a throwaway self-signed dev cert (`installer\tools\aimeva-dev.p12`, tracked
-   in the repo for reproducibility; regenerated automatically if missing) — needs Adobe's
+2. Uses a throwaway self-signed dev cert (`installer\tools\aimeva-dev.p12`, tracked for reference). Its password is not in the repo: set `AIMEVA_DEV_CERT_PASSWORD` to use it, otherwise a random password is stored in the git-ignored `installer\tools\.cert-pass` and signing uses a private `installer\tools\aimeva-local.p12` — needs Adobe's
    `ZXPSignCmd.exe`, also in `installer\tools\` (tracked; auto-downloaded if missing).
 3. Signs offline (no timestamp server) and runs `ZXPSignCmd -verify` + checks
    `META-INF/signatures.xml` is in the archive.

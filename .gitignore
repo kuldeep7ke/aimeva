@@ -16,6 +16,9 @@ ai-workers/__pycache__/
 ai-workers/data/
 tests/node_modules/
 
+# local archive snapshots
+backup/
+
 # user/private data
 .env
 .rnd

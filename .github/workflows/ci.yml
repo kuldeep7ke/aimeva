@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Tests
+        run: node --test tests/host.test.mjs tests/models.test.mjs
+
+      - name: Panel JS syntax
+        run: |
+          for f in extension/js/*.js; do
+            node --check "$f"
+          done
+
+      - name: Worker Python syntax
+        run: python -m py_compile ai-workers/ai_workers/*.py

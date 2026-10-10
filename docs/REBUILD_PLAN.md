@@ -94,7 +94,7 @@ A second, hidden blocker: **`ai-meva-plugin/` is a UXP plugin** (`manifest.json`
 
 ### Stage 3 — ZXP packaging (PP 2023)
 - **Manifest** (`CSXS/manifest.xml`): keep `Host Name="PPRO"`, tighten `Version="[23.0,24.0)"`, keep `RequiredRuntime CSXS 11.0` (CEP 11 = PPRO 23.x), keep `--enable-nodejs` + `--mixed-context`, bump bundle version.
-- **Build**: `build-zxp.ps1` reuse — `assemble.js` → dist → `ZXPSignCmd -sign dist dist\com.aimeva.cep.zxp aimeva-dev.p12 aimeva`. Refresh the post-build verification checks to the new markers (`__host.dispatch`, `nodeId`, host-log), keep archive-entry + archived-manifest checks, add `ZXPSignCmd -verify` output capture.
+- **Build**: `build-zxp.ps1` reuse — `assemble.js` → dist → `ZXPSignCmd -sign dist dist\com.aimeva.cep.zxp aimeva-dev.p12 <cert-password>`. Refresh the post-build verification checks to the new markers (`__host.dispatch`, `nodeId`, host-log), keep archive-entry + archived-manifest checks, add `ZXPSignCmd -verify` output capture.
 - **Installers** (this is the “zxp format installer” you asked for):
   - `install-zxp.bat` / `.ps1`: stops Premiere → extracts the `.zxp` (it’s a ZIP) into the **system** CEP extensions folder used on this machine (`C:\Program Files\Common Files\Adobe\CEP\extensions\com.aimeva.cep`) and mirrors per-user as fallback → clears stale copies → (dev mode) sets `HKCU\Software\Adobe\CSXS.11\PlayerDebugMode=1` → reports the exact Window→Extensions menu entry.
   - `uninstall-zxp.bat`/`.ps1`: removes both copies + resets the debug flag.
